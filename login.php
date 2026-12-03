@@ -1,178 +1,154 @@
 <?php
-$username = '';
-$errors = [];
-$message = '';
-$messageType = '';
+$loginStatus = null;
+$username = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = isset($_POST['user']) && is_string($_POST['user'])
-        ? trim($_POST['user'])
-        : '';
-    $password = isset($_POST['pass']) && is_string($_POST['pass'])
-        ? $_POST['pass']
-        : '';
+session_start();
 
-    if ($username === '') {
-        $errors[] = 'Username tidak boleh kosong!';
-    }
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $submittedUsername = $_POST["user"] ?? "";
+    $submittedPassword = $_POST["pass"] ?? "";
 
-    if ($password === '') {
-        $errors[] = 'Password tidak boleh kosong!';
-    }
-
-    if ($errors === []) {
-        if (hash_equals('admin', $username) && hash_equals('123456', $password)) {
-            $message = 'Username dan Password Benar';
-            $messageType = 'success';
-        } else {
-            $message = 'Username dan Password Salah';
-            $messageType = 'danger';
-        }
+    if (!is_string($submittedUsername) || !is_string($submittedPassword)) {
+        $loginStatus = "invalid";
     } else {
-        $message = implode(' ', $errors);
-        $messageType = 'warning';
+        $username = trim($submittedUsername);
+        $password = $submittedPassword;
+        if ($username === "" || $password === "") {
+            $loginStatus = "empty";
+        } else {
+            try {
+                require __DIR__ . "/koneksi.php";
+
+                $statement = $dbConnection->prepare(
+                    "SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1"
+                );
+                $statement->bind_param("s", $username);
+                $statement->execute();
+                $statement->bind_result($userId, $storedUsername, $storedPasswordHash);
+                $userFound = $statement->fetch();
+                $statement->close();
+
+                if ($userFound && password_verify($password, $storedPasswordHash)) {
+                    session_regenerate_id(true);
+                    $_SESSION["user_id"] = (int) $userId;
+                    $_SESSION["username"] = $storedUsername;
+                    $loginStatus = "success";
+                } else {
+                    $loginStatus = "error";
+                }
+            } catch (mysqli_sql_exception $exception) {
+                error_log($exception->getMessage());
+                $loginStatus = "database_error";
+            }
+        }
     }
 }
-
-$escapedUsername = htmlspecialchars($username, ENT_QUOTES, 'UTF-8');
-$escapedMessage = htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f4ec">
-  <title>Login | little universe.</title>
-  <link rel="icon" type="image/svg+xml" href="assets/icon_casey.svg?v=2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#f8d7da">
+  <title>Login | Little Universe</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <style>
-    :root {
-      --cream: #f7f4ec;
-      --paper: #fffdf8;
-      --ink: #26312b;
-      --muted: #718078;
-      --sage: #7d927d;
-      --sage-dark: #526858;
-      --line: rgba(38,49,43,.11);
-      --shadow: 0 22px 60px rgba(70,82,72,.12);
-    }
     body {
       min-height: 100vh;
-      margin: 0;
       display: grid;
       place-items: center;
       padding: 24px;
-      background: radial-gradient(circle at 15% 15%, rgba(223,183,154,.2), transparent 25%), var(--cream);
-      color: var(--ink);
-      font-family: "DM Sans", sans-serif;
+      background: #f8d7da;
+      color: #26312b;
+      font-family: "DM Sans", Arial, sans-serif;
     }
     .login-card {
-      width: min(100%, 440px);
-      padding: clamp(28px, 7vw, 48px);
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      background: var(--paper);
-      box-shadow: var(--shadow);
+      width: min(100%, 400px);
+      padding: 28px 30px 24px;
+      border: 0;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 24px rgba(38, 49, 43, .16);
     }
-    .brand-icon {
-      width: 58px;
-      height: 58px;
-      padding: 11px;
-      border-radius: 18px;
-      background: #e8eee4;
+    .login-icon {
+      color: #26312b;
+      font-size: 2.8rem;
+      line-height: 1;
     }
-    .brand-title {
-      margin: 14px 0 5px;
-      font-family: "Playfair Display", serif;
-      font-weight: 800;
-      letter-spacing: -.03em;
+    .login-title {
+      margin: 8px 0 18px;
+      font-size: .95rem;
+      font-weight: 600;
     }
-    .muted { color: var(--muted); }
-    .form-label { font-size: .88rem; font-weight: 700; }
+    .login-divider {
+      margin: 0 0 18px;
+      border-color: rgba(38, 49, 43, .12);
+      opacity: 1;
+    }
     .form-control {
-      min-height: 48px;
-      border-color: var(--line);
-      border-radius: 12px;
-      background-color: #fff;
+      min-height: 42px;
+      border-color: #e7e7e7;
+      border-radius: 999px;
+      padding-inline: 15px;
+      font-size: .9rem;
     }
     .form-control:focus {
-      border-color: var(--sage);
-      box-shadow: 0 0 0 .22rem rgba(125,146,125,.18);
+      border-color: #7d927d;
+      box-shadow: 0 0 0 .2rem rgba(125, 146, 125, .18);
     }
-    .input-group-text {
-      border-color: var(--line);
-      border-radius: 12px 0 0 12px;
-      background: #f4f6f1;
-      color: var(--sage-dark);
-    }
-    .input-group .form-control { border-radius: 0 12px 12px 0; }
-    .btn-login {
-      min-height: 48px;
+    .login-button {
+      min-height: 42px;
       border: 0;
       border-radius: 999px;
-      background: var(--sage-dark);
-      color: #fff;
-      font-weight: 800;
+      background: #dc3545;
+      font-size: .9rem;
+      font-weight: 600;
     }
-    .btn-login:hover, .btn-login:focus { background: var(--ink); color: #fff; }
-    .back-link { color: var(--sage-dark); font-size: .9rem; font-weight: 700; text-decoration: none; }
-    .back-link:hover { color: var(--ink); text-decoration: underline; }
+    .login-button:hover,
+    .login-button:focus {
+      background: #bd2838;
+    }
+    .alert {
+      border-radius: 12px;
+      font-size: .9rem;
+    }
   </style>
 </head>
 <body>
-  <main class="login-card">
-    <header class="text-center mb-4">
-      <img class="brand-icon" src="assets/icon_casey.svg?v=2" alt="">
-      <h1 class="brand-title h2">little universe.</h1>
-      <p class="muted mb-0">Masuk ke ruang kecilku</p>
+  <main class="card login-card">
+    <header class="text-center">
+      <i class="bi bi-person-circle login-icon" aria-hidden="true"></i>
+      <h1 class="login-title">Little Universe</h1>
     </header>
+    <hr class="login-divider">
 
-    <?php if ($message !== ''): ?>
-      <div class="alert alert-<?= htmlspecialchars($messageType, ENT_QUOTES, 'UTF-8') ?>" role="alert">
-        <?= $escapedMessage ?>
+    <?php if ($loginStatus === "success"): ?>
+      <div class="alert alert-success mb-3" role="status">Username dan Password Benar</div>
+    <?php elseif ($loginStatus === "error"): ?>
+      <div class="alert alert-danger mb-3" role="alert">Username dan Password Salah</div>
+    <?php elseif ($loginStatus === "empty"): ?>
+      <div class="alert alert-warning mb-3" role="alert">Username dan password wajib diisi.</div>
+    <?php elseif ($loginStatus === "invalid"): ?>
+      <div class="alert alert-warning mb-3" role="alert">Data login tidak valid.</div>
+    <?php elseif ($loginStatus === "database_error"): ?>
+      <div class="alert alert-danger mb-3" role="alert">
+        Database belum siap. Pastikan MySQL Laragon aktif, database dan tabel sudah dibuat,
+        lalu periksa konfigurasi di <code>koneksi.php</code>.
       </div>
     <?php endif; ?>
 
-    <form id="loginForm" action="" method="post" novalidate>
+    <form action="" method="post">
       <div class="mb-3">
-        <label class="form-label" for="user">Username</label>
-        <div class="input-group">
-          <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
-          <input class="form-control" type="text" id="user" name="user" value="<?= $escapedUsername ?>" autocomplete="username" placeholder="Masukkan username">
-        </div>
+        <label class="visually-hidden" for="username">Username</label>
+        <input class="form-control" id="username" name="user" type="text" placeholder="Username" autocomplete="username" value="<?= htmlspecialchars($username, ENT_QUOTES, "UTF-8") ?>" required>
       </div>
-      <div class="mb-4">
-        <label class="form-label" for="pass">Password</label>
-        <div class="input-group">
-          <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
-          <input class="form-control" type="password" id="pass" name="pass" autocomplete="current-password" placeholder="Masukkan password">
-        </div>
+      <div class="mb-3">
+        <label class="visually-hidden" for="password">Password</label>
+        <input class="form-control" id="password" name="pass" type="password" placeholder="Password" autocomplete="current-password" required>
       </div>
-      <button class="btn btn-login w-100" type="submit">Login <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></button>
+      <button class="btn btn-danger login-button w-100" type="submit">Login</button>
     </form>
-
-    <p class="text-center mt-4 mb-0"><a class="back-link" href="index.html"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Kembali ke beranda</a></p>
   </main>
-
-  <script>
-    document.getElementById('loginForm').addEventListener('submit', function (event) {
-      const username = document.getElementById('user').value.trim();
-      const password = document.getElementById('pass').value;
-
-      if (!username || !password) {
-        event.preventDefault();
-        alert(!username && !password
-          ? 'Username dan password tidak boleh kosong!'
-          : !username
-            ? 'Username tidak boleh kosong!'
-            : 'Password tidak boleh kosong!');
-      }
-    });
-  </script>
 </body>
 </html>

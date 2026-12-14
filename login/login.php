@@ -17,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $loginStatus = "empty";
         } else {
             try {
-                require __DIR__ . "/koneksi.php";
+                require dirname(__DIR__) . "/koneksi.php";
 
                 $statement = $dbConnection->prepare(
                     "SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1"
@@ -32,7 +32,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     session_regenerate_id(true);
                     $_SESSION["user_id"] = (int) $userId;
                     $_SESSION["username"] = $storedUsername;
-                    $loginStatus = "success";
+                    header("Location: ../admin/index.php?page=dashboard");
+                    exit;
                 } else {
                     $loginStatus = "error";
                 }

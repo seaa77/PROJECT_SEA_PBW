@@ -1,3 +1,35 @@
+<?php
+$articles = [];
+$databaseError = false;
+
+try {
+    require __DIR__ . "/koneksi.php";
+    $articleResult = $dbConnection->query(
+        "SELECT id, judul, isi, gambar, tanggal, username
+         FROM article
+         ORDER BY tanggal DESC"
+    );
+    while ($article = $articleResult->fetch_assoc()) {
+        $articles[] = $article;
+    }
+} catch (mysqli_sql_exception $exception) {
+    error_log($exception->getMessage());
+    $databaseError = true;
+}
+
+function articleImage(string $imageName): string
+{
+    if (str_starts_with($imageName, "assets/") || str_starts_with($imageName, "img/")) {
+        return $imageName;
+    }
+
+    if (is_file(__DIR__ . "/img/" . $imageName)) {
+        return "img/" . $imageName;
+    }
+
+    return "assets/" . $imageName;
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -347,7 +379,7 @@
         <li class="nav-item"><a class="nav-link" href="#schedule">My Week</a></li>
         <li class="nav-item"><a class="nav-link" href="#aboutme">About</a></li>
         <li class="nav-item"><a class="nav-link" href="#footer">Connect</a></li>
-        <li class="nav-item"><a class="nav-link" href="login.php">Login</a></li>
+        <li class="nav-item"><a class="nav-link" href="login/login.php">Login</a></li>
         <li class="nav-item"><button class="theme-btn" id="themeToggle" aria-label="Ganti tema"><i class="bi bi-moon-stars-fill"></i></button></li>
       </ul>
     </div>
@@ -376,14 +408,29 @@
       <h2 class="section-title fw-bold mb-3">Little stories, big feelings.</h2>
       <p class="section-intro">Beberapa hal yang sedang kupelajari, sukai, dan ingin kuingat. Karena setiap hari selalu punya cerita kecilnya sendiri.</p>
     </div>
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-      <div class="col"><article class="story-card"><img src="assets/2.jpeg" class="w-100" alt="Casey di depan kampus di Guangzhou"><div class="card-body"><span class="tag">KAMPUS</span><h3>Menjelajahi Kampus di Guangzhou</h3><p>Mampir ke kampus di Guangzhou dan mengabadikan salah satu momen perjalanan.</p><small class="text-secondary">Guangzhou · Tiongkok</small></div></article></div>
-      <div class="col"><article class="story-card"><img src="assets/3.jpeg" class="w-100" alt="Casey menikmati taman bunga"><div class="card-body"><span class="tag">TAMAN BUNGA</span><h3>Menikmati Taman Bunga</h3><p>Berhenti sejenak menikmati hamparan bunga dan suasana taman.</p><small class="text-secondary">Jalan-jalan · Momen santai</small></div></article></div>
-      <div class="col"><article class="story-card"><img src="assets/6.jpeg" class="w-100" alt="Casey berkunjung ke museum kereta"><div class="card-body"><span class="tag">MUSEUM</span><h3>Menjelajahi Museum Kereta</h3><p>Melihat lebih dekat lokomotif dan koleksi sejarah perkeretaapian.</p><small class="text-secondary">Kunjungan museum · Kereta</small></div></article></div>
-      <div class="col"><article class="story-card"><img src="assets/7.jpeg" class="w-100" alt="Casey menjelajahi taman kota"><div class="card-body"><span class="tag">TAMAN KOTA</span><h3>Berfoto di Taman Kota</h3><p>Menjelajahi area taman dan berfoto di dekat patung ikonik.</p><small class="text-secondary">Jalan-jalan · Taman</small></div></article></div>
-      <div class="col"><article class="story-card"><img src="assets/8.jpeg" class="w-100" alt="Casey bersama teman"><div class="card-body"><span class="tag">KEBERSAMAAN</span><h3>Momen Bersama Teman</h3><p>Satu foto sederhana untuk menyimpan momen kebersamaan.</p><small class="text-secondary">Potret bersama · Kenangan</small></div></article></div>
-      <div class="col"><article class="story-card"><img src="assets/9.jpeg" class="w-100" alt="Suasana kunjungan ke taman hiburan"><div class="card-body"><span class="tag">TAMAN HIBURAN</span><h3>Kenangan di Disneyland</h3><p>Mengabadikan momen seru dan menikmati suasana taman hiburan.</p><small class="text-secondary">Liburan · Momen perjalanan</small></div></article></div>
-    </div>
+    <?php if ($databaseError): ?>
+      <div class="alert alert-danger text-center">
+        Database belum siap. Aktifkan MySQL Laragon dan impor <code>database.sql</code>.
+      </div>
+    <?php elseif ($articles): ?>
+      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <?php foreach ($articles as $article): ?>
+          <div class="col">
+            <article class="story-card">
+              <img src="<?= htmlspecialchars(articleImage($article["gambar"]), ENT_QUOTES, "UTF-8") ?>" class="w-100" alt="<?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?>">
+              <div class="card-body">
+                <span class="tag">ARTIKEL</span>
+                <h3><?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?></h3>
+                <p><?= htmlspecialchars(mb_strimwidth($article["isi"], 0, 150, "...", "UTF-8"), ENT_QUOTES, "UTF-8") ?></p>
+                <small class="text-secondary"><?= htmlspecialchars(date("d M Y", strtotime($article["tanggal"])), ENT_QUOTES, "UTF-8") ?> · <?= htmlspecialchars($article["username"], ENT_QUOTES, "UTF-8") ?></small>
+              </div>
+            </article>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php else: ?>
+      <div class="alert alert-secondary text-center">Belum ada artikel pada database.</div>
+    <?php endif; ?>
   </div>
 </section>
 

@@ -44,6 +44,7 @@ function articleImage(string $imageName): string
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <style>
     :root {
       --cream: #f7f4ec;
@@ -413,20 +414,29 @@ function articleImage(string $imageName): string
         Database belum siap. Aktifkan MySQL Laragon dan impor <code>database.sql</code>.
       </div>
     <?php elseif ($articles): ?>
-      <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        <?php foreach ($articles as $article): ?>
-          <div class="col">
-            <article class="story-card">
-              <img src="<?= htmlspecialchars(articleImage($article["gambar"]), ENT_QUOTES, "UTF-8") ?>" class="w-100" alt="<?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?>">
-              <div class="card-body">
-                <span class="tag">ARTIKEL</span>
-                <h3><?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?></h3>
-                <p><?= htmlspecialchars(mb_strimwidth($article["isi"], 0, 150, "...", "UTF-8"), ENT_QUOTES, "UTF-8") ?></p>
-                <small class="text-secondary"><?= htmlspecialchars(date("d M Y", strtotime($article["tanggal"])), ENT_QUOTES, "UTF-8") ?> · <?= htmlspecialchars($article["username"], ENT_QUOTES, "UTF-8") ?></small>
-              </div>
-            </article>
-          </div>
-        <?php endforeach; ?>
+      <div class="mx-auto mb-4" style="max-width: 520px;">
+        <div class="input-group">
+          <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+          <input type="search" class="form-control" id="articleSearch" placeholder="Cari judul atau isi artikel..." autocomplete="off" aria-label="Cari artikel">
+          <button class="btn btn-sage" id="articleSearchButton" type="button">Cari</button>
+        </div>
+      </div>
+      <div id="articleResults">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+          <?php foreach ($articles as $article): ?>
+            <div class="col">
+              <article class="story-card">
+                <img src="<?= htmlspecialchars(articleImage($article["gambar"]), ENT_QUOTES, "UTF-8") ?>" class="w-100" alt="<?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?>">
+                <div class="card-body">
+                  <span class="tag">ARTIKEL</span>
+                  <h3><?= htmlspecialchars($article["judul"], ENT_QUOTES, "UTF-8") ?></h3>
+                  <p><?= htmlspecialchars(mb_strimwidth($article["isi"], 0, 150, "...", "UTF-8"), ENT_QUOTES, "UTF-8") ?></p>
+                  <small class="text-secondary"><?= htmlspecialchars(date("d M Y", strtotime($article["tanggal"])), ENT_QUOTES, "UTF-8") ?> · <?= htmlspecialchars($article["username"], ENT_QUOTES, "UTF-8") ?></small>
+                </div>
+              </article>
+            </div>
+          <?php endforeach; ?>
+        </div>
       </div>
     <?php else: ?>
       <div class="alert alert-secondary text-center">Belum ada artikel pada database.</div>

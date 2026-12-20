@@ -28,3 +28,31 @@ const dateEl=document.getElementById('tanggal'), timeEl=document.getElementById(
     const icon=document.querySelector('#themeToggle i');
     icon.className=document.body.classList.contains('dark')?'bi bi-sun-fill':'bi bi-moon-stars-fill';
   });
+
+  const articleSearch=document.getElementById('articleSearch');
+  if(articleSearch){
+    let searchTimer;
+    function searchArticles(){
+      const keyword=articleSearch.value.trim();
+      clearTimeout(searchTimer);
+      $.ajax({
+        url:'article_search.php',
+        type:'POST',
+        data:{keyword},
+        beforeSend:function(){
+          $('#articleResults').html('<div class="text-center text-secondary py-4">Mencari artikel...</div>');
+        },
+        success:function(result){
+          $('#articleResults').html(result);
+        },
+        error:function(){
+          $('#articleResults').html('<div class="alert alert-danger text-center">Pencarian artikel gagal dijalankan.</div>');
+        }
+      });
+    }
+    articleSearch.addEventListener('input',()=>{
+      clearTimeout(searchTimer);
+      searchTimer=setTimeout(searchArticles,300);
+    });
+    document.getElementById('articleSearchButton').addEventListener('click',searchArticles);
+  }
